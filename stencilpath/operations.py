@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import colour, colour_change, cover, contours, inlets, lineaments, stencil_window, paper_finish, mosaic, patch_grid, native_check, objects, optical_quality, quality, reflectance, registration, render, routes, scale, texture, transects
+from . import colour, colour_change, cover, contours, inlets, lineaments, stencil_window, stencil_patch, paper_finish, mosaic, patch_grid, native_check, objects, optical_quality, quality, reflectance, registration, render, routes, scale, texture, transects
 from .store import hash_data, json_text
 from .values import InputError, mapping, record_id, sequence
 
@@ -33,8 +33,12 @@ class Operation:
 TOOLS = OrderedDict([
     ("stencil-ledger", Operation("Stencil window ledger", "Paper stencil", 1, 1, "line", stencil_window.stencil_ledger,
                                 {"open_limit":.28}, "opening", "linear light")),
+    ("stencil-patch-plan", Operation("Stencil window bridge patch plan", "Paper stencil", 1, 1, "line", stencil_patch.patch_plan,
+                                     {"open_limit":.28,"objective":"reinforce"}, "patch", "linear light")),
     ("clearance-review", Operation("Aperture clearance", "Paper stencil", 2, 2, "none", stencil_window.clearance_review,
                                    {"gauge_side":5}, "selection", "mm")),
+    ("aperture-recheck", Operation("Aperture clearance evidence recheck", "Paper stencil", 2, 2, "none", stencil_patch.aperture_evidence_recheck,
+                                   {"gauge_side":5}, "path", "mm")),
     ("paper-section", Operation("Native stencil section", "Paper stencil", 1, 1, "line", stencil_window.paper_transect,
                                 {"open_limit":.28}, "path", "linear light")),
     ("residue-islands", Operation("Dark paper residue groups", "Backing sheet", 1, 1, "polygon", paper_finish.residual_islands,

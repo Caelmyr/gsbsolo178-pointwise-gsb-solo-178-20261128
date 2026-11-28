@@ -17,6 +17,8 @@ const labels = {
   footprint_px:"Search footprint (px)", minimum_pixels:"Minimum pixels", reference_area_mm2:"Known area (mm²)",
   magenta_floor:"Copper tone colour cue", cyan_floor:"Cyan contrast", threshold_margin:"Cue ambiguity",
   minimum_clearance_mm:"Minimum image margin (mm)", maximum_blue_trace_cue:"Maximum blue trace cue",
+  objective:"Patch plan objective", frame_seed:"Outer frame original point", island_seeds:"Paper island original points",
+  patch_candidates:"Patch candidate rectangles", thickness_axis:"Bridge thickness direction",
 };
 const palettes = {
   relief:"linear-gradient(90deg,#1a2632,#315856,#769071,#d2bd83,#fcf0ca)",
@@ -262,7 +264,8 @@ async function listSpots() {
 }
 function configureField(key, initial) {
   const label = make("label", itemLabel(key), "field");
-  const options = {descriptor:["blue_trace","copper_tone","shade"], model:["translation","rigid","affine"], palette:Object.keys(palettes)};
+  const options = {descriptor:["blue_trace","copper_tone","shade"], model:["translation","rigid","affine"],
+    palette:Object.keys(palettes), objective:["reinforce","opening"], thickness_axis:["horizontal","vertical"]};
   const entry = options[key] ? make("select") : make("input");
   if (options[key]) entry.append(...options[key].map(value => option(value,value)));
   if (typeof initial === "number") {
@@ -286,7 +289,9 @@ function updateFields() {
   };
   element("drawing-instructions").textContent = {
     "stencil-ledger":"Mark the opposite corners of the stencil window. Use options to give fixed detector entry and exit.",
+    "stencil-patch-plan":"Mark the window corners, then give the frame point, two island points and three patch rectangles in advanced options.",
     "clearance-review":"Choose the saved stencil window and enter the square gauge width.",
+    "aperture-recheck":"Choose a saved bridge patch plan and recheck it on the current same-grid photo with a 1, 3 or 5 cell gauge.",
     "paper-section":"Mark the two ends of a native stencil section.",
     "backing-ledger":"Mark two corners of the neutral backing patch.",
     "backing-repeat":"Choose a saved backing patch or mark new corners.",
@@ -300,7 +305,16 @@ function updateFields() {
                         {land:"copper_tone",points:[[253,58],[272,58],[272,74],[253,74]]}]},
     scale:{references:[{points:[[30,278],[62,278]],length_mm:.64}]},
     "stencil-ledger":{points:[[86,68],[374,205]],ports:[[107,130],[352,130]]},
+    "stencil-patch-plan":{
+      points:[[86,68],[374,205]],ports:[[107,130],[352,130]],objective:"reinforce",
+      frame_seed:[[90,72]],island_seeds:[[[170,130]],[[285,130]]],
+      patch_candidates:[
+        {rectangle:[[160,78],[172,109]],thickness_axis:"vertical"},
+        {rectangle:[[189,130],[271,136]],thickness_axis:"horizontal"},
+        {rectangle:[[286,151],[296,198]],thickness_axis:"vertical"}]
+    },
     "clearance-review":{gauge_side:5},
+    "aperture-recheck":{gauge_side:5},
     "paper-section":{points:[[104,140],[353,140]]},
     "backing-ledger":{points:[[286,67],[398,97]]},
     "backing-repeat":{points:[[286,67],[398,97]]},
@@ -353,6 +367,8 @@ function configureControlPatches(example) {
 const savedInput = {
   "clearance-review": {source:"stencil-ledger", parameter:"stencil_finding", label:"Saved stencil window", pairOriginal:true,
     readout:guide => guide.bounds_xyxy.join(", ")},
+  "aperture-recheck": {source:"stencil-patch-plan", parameter:"stencil_finding", label:"Saved bridge patch plan", pairOriginal:true,
+    readout:guide => guide.bounds_xyxy.join(", ") + " · " + guide.objective},
   "backing-repeat": {source:"backing-ledger", parameter:"backing_finding", label:"Saved backing patch",
     readout:guide => guide.bounds_xyxy.join(", ")},
 };
