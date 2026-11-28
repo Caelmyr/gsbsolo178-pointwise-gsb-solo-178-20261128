@@ -290,6 +290,8 @@ function updateFields() {
     "paper-section":"Mark the two ends of a native stencil section.",
     "backing-ledger":"Mark two corners of the neutral backing patch.",
     "backing-repeat":"Choose a saved backing patch or mark new corners.",
+    "stitch-plan":"Enter the work order as advanced JSON: holes, front_stitches, allowed back_spans, labels and read_holes.",
+    "backing-stitch-check":"Choose the saved stitch plan and inspect the independently aligned backing photograph.",
   }[operation()] || instructions[tool.drawing];
   element("parameter-fields").replaceChildren(...Object.entries(tool.defaults).map(([field, value]) => configureField(field,value)));
   element("advanced").value = "";
@@ -304,6 +306,11 @@ function updateFields() {
     "paper-section":{points:[[104,140],[353,140]]},
     "backing-ledger":{points:[[286,67],[398,97]]},
     "backing-repeat":{points:[[286,67],[398,97]]},
+    "stitch-plan":{work_order:{holes:[{id:"A",x:107,y:130},{id:"B",x:160,y:130},{id:"C",x:213,y:130},{id:"D",x:266,y:130}],
+      front_stitches:[{holes:["A","B"]},{holes:["C","D"]}],
+      back_spans:[{holes:["A","C"]},{holes:["A","D"]},{holes:["B","C"]},{holes:["B","D"]}],
+      labels:[{id:"future-label-1",x:160,y:180}],
+      read_holes:[{holes:["A","C"],state:"pending"},{holes:["A","D"],state:"pending"},{holes:["B","C"],state:"pending"},{holes:["B","D"],state:"pending"}]}},
   };
   element("advanced").placeholder = JSON.stringify(examples[operation()] || {});
   configureControlPatches(state.current?.measurement.synthetic && examples[operation()]);
@@ -355,6 +362,8 @@ const savedInput = {
     readout:guide => guide.bounds_xyxy.join(", ")},
   "backing-repeat": {source:"backing-ledger", parameter:"backing_finding", label:"Saved backing patch",
     readout:guide => guide.bounds_xyxy.join(", ")},
+  "backing-stitch-check": {source:"stitch-plan", parameter:"stitch_plan", label:"Saved stitch plan", pairOriginal:false,
+    readout:guide => `${guide.hole_ids.length} holes · ${guide.practical_thread_length_mm} mm · ${guide.committed_labels.length} labels`},
 };
 
 function updateSavedOriginalField() {
@@ -365,7 +374,7 @@ function updateSavedOriginalField() {
   element("saved-original-label").textContent = config.label;
   const select = element("saved-original");
   const previous = select.value;
-  const available = state.results.filter(item => item.operation === config.source && item.report.guidance);
+  const available = state.results.filter(item => item.operation === config.source && (item.report.guidance || item.report.work_order));
   select.replaceChildren(option("", config.pairOriginal ? "Choose a saved stencil window" : "Use the current outline"), ...available.map(item =>
     option(item.id, item.report.captures[0].name + " · " + config.readout(item.report.guidance))
   ));
@@ -376,13 +385,15 @@ function useSavedOriginal(params) {
   const config = savedInput[operation()];
   const id = element("saved-original").value;
   if (!config || !id) return;
-  const item = state.results.find(result => result.id === id && result.operation === config.source);
-  const source = state.captures.find(capture => capture.id === item?.captures[0]);
-  const guide = item?.report.guidance;
+  const savedResult = state.results.find(result => result.id === id && result.operation === config.source);
+  const savedReport = savedResult?.report;
+  const guide = operation() === "backing-stitch-check" ? savedReport : savedReport?.guidance;
+  const source = state.captures.find(capture => capture.id === savedResult?.captures[0]);
   const current = state.current;
-  if (!source || !guide || guide.grid[0] !== current.height || guide.grid[1] !== current.width
+  if (!source || !guide) throw new Error("Choose a saved result with its original input.");
+  if (operation() !== "backing-stitch-check" && (!guide.grid || guide.grid[0] !== current.height || guide.grid[1] !== current.width
       || Math.abs(source.measurement.mm_per_pixel/current.measurement.mm_per_pixel-1) > .005
-      || source.measurement.orientation !== current.measurement.orientation) {
+      || source.measurement.orientation !== current.measurement.orientation)) {
     throw new Error("Choose a repeat on the same detector grid, pixel spacing and orientation.");
   }
   params[config.parameter] = guide;

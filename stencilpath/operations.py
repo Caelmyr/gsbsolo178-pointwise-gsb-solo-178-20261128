@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import colour, colour_change, cover, contours, inlets, lineaments, stencil_window, paper_finish, mosaic, patch_grid, native_check, objects, optical_quality, quality, reflectance, registration, render, routes, scale, texture, transects
+from . import colour, colour_change, cover, contours, inlets, lineaments, stencil_window, paper_finish, mosaic, patch_grid, native_check, objects, optical_quality, quality, reflectance, registration, render, routes, scale, stitching, texture, transects
 from .store import hash_data, json_text
 from .values import InputError, mapping, record_id, sequence
 
@@ -43,6 +43,10 @@ TOOLS = OrderedDict([
                                  {"paper_floor":.45}, "selection", "linear light")),
     ("backing-repeat", Operation("Backing sheet repeat", "Backing sheet", 1, 1, "line", paper_finish.backing_repeat,
                                  {"paper_floor":.45}, "selection", "linear light")),
+    ("stitch-plan", Operation("Single-thread stitch plan", "Backing sheet", 1, 1, "none", stitching.stitch_plan,
+                              {"open_limit":.28,"point_tolerance":1e-9,"selected_option":1}, "selection", "mm")),
+    ("backing-stitch-check", Operation("Backing sheet repeat stitch check", "Backing sheet", 1, 1, "none", stitching.backing_verification,
+                                       {"open_limit":.28,"thread_dark_limit":.22,"read_radius_px":0,"point_tolerance":1e-9}, "selection", "linear light")),
     ("backing-bands", Operation("Backing sheet bands", "Backing sheet", 1, 1, "line", paper_finish.band_quality,
                                 {"band_px":10}, "selection", "linear light")),
     ("pigment-cells", Operation("Backing pigment cells", "Backing sheet", 1, 1, "polygon", paper_finish.pigment_cells,
