@@ -1,0 +1,15 @@
+name: stencilpath-181
+services:
+  workbench:
+    build: .
+    image: stencilpath-inspection:181
+    init: true
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:${STENCILPATH_PORT:-8251}:8080"
+    environment:
+      STENCILPATH_DATA: /data
+    volumes:
+      - survey-evidence:/data
+volumes:
+  survey-evidence:
